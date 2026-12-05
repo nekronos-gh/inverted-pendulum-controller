@@ -22,7 +22,7 @@ def _(np, plt):
         s0 = np.array([0.1, 0.0, 0.001, 0.0001])
 
         times, states = integrate(
-            rk4, pendulum, s0, 0, 2, 0.01
+            rk4, pendulum, s0, 0, 100, 0.01
         )
 
         plt.plot(states[:, 0], states[:, 1])
@@ -45,9 +45,9 @@ def _(integrate, mo, np, pendulum, plt, rk4):
         # Rod length
         L = 1
         # Initial state
-        t0, tf = 0, 10
+        t0, tf = 0, 30
         s0 = np.array([0.1, 0.0, 0.1, 0.1])
-        h = 0.01
+        h = 0.001
 
         times, states = integrate(
             rk4, pendulum, s0, t0, tf, h

@@ -122,5 +122,13 @@ $ F(t, S) = mat(v; (w_0^2 -w_1)x -(w_2+gamma)v; eta x^2; eta x v) $
 
 === Proof of convergence
 
-Somewhow proof that the derivatives of this weights update make the pendulum stable??
+Somewhow proof that the derivatives of this weights update make the pendulum stable.
+
+Our corresponding system matrix is:
+$ A mat(x; v) = mat(0, 1; w_0^2 - w_1, -(w_2 + gamma)) mat(x; v) $
+
+The stability condition of such system is that $tr(A) < 0$ and $det(A) >0$. Without the controler, this conditions are not met, so its unstable. But we can make it stable with the controller if we manage to makw the weights modify the system so it meets the conditions.
+
+$ - w_2 - gamma < 0, w_2 > - gamma $
+$ -w_0^2 + w_1 > 0 , w_1 > w_0^2 $
 
