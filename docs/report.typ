@@ -118,4 +118,9 @@ $ u(t) = -w_1 x - w_2 v $
 $ F(t, S) = mat(v; (w_0^2 -w_1)x -(w_2+gamma)v) $
 $ (dif w_1) / (dif t) = eta x^2 $
 $ (dif w_2) / (dif t) = eta x v $
-$ F(t, S) = mat(v; (w_0^2 -w_1)x -(w_2+gamma)v; x^2; x v) $
+$ F(t, S) = mat(v; (w_0^2 -w_1)x -(w_2+gamma)v; eta x^2; eta x v) $
+
+=== Proof of convergence
+
+Somewhow proof that the derivatives of this weights update make the pendulum stable??
+
