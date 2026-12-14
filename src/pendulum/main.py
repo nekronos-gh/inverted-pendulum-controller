@@ -6,61 +6,79 @@ app = marimo.App(width="medium")
 
 @app.cell
 def _():
-    import marimo as mo
     import matplotlib.pyplot as plt
     import numpy as np
+    from matplotlib.animation import FuncAnimation
 
-    return mo, np, plt
+    from pendulum.pendulum import Pendulum
 
-
-@app.cell(hide_code=True)
-def _(np, plt):
-    from pendulum.numerical.physics import pendulum
-    from pendulum.numerical.integrate import integrate, rk4
-
-    def visualize():
-        s0 = np.array([0.1, 0.0, 0.001, 0.0001])
-
-        times, states = integrate(
-            rk4, pendulum, s0, 0, 100, 0.01
-        )
-
-        plt.plot(states[:, 0], states[:, 1])
-
-        plt.show()
-
-    visualize()
-    return integrate, pendulum, rk4
+    return FuncAnimation, Pendulum, np, plt
 
 
 @app.cell
-def _(integrate, mo, np, pendulum, plt, rk4):
-    from matplotlib.animation import FuncAnimation
+def _(Pendulum, plt):
+    TAU = 0.2
+    ETA = 0.1
+    def visualize():
+        pendulum = Pendulum(0.1, 0.0, tau=TAU, eta=ETA)
+        simulation = pendulum.simulate(0.0, 100.0, 0.1)
+        times = simulation.times
+        states = simulation.states
 
-    def to_cartesian(angle, L):
-        return np.sin(angle)*L, np.cos(angle)*L
+        fig, ((ax1, ax2), (ax3, ax4)) = plt.subplots(2, 2, figsize=(10, 7))
+        fig.suptitle("Pendulum and controller dynamics")
 
+        ax1.plot(states[:, 0], states[:, 1])
+        ax1.set_title("Pendulum phase space")
+        ax1.set_xlabel("Angular position")
+        ax1.set_ylabel("Angular velocity")
+        ax1.grid(True, alpha=0.3)
+
+        ax2.plot(states[:, 2], states[:, 3])
+        ax2.set_title("Controller parameter space")
+        ax2.set_xlabel("Position weight ($w_1$)")
+        ax2.set_ylabel("Velocity weight ($w_2$)")
+        ax2.grid(True, alpha=0.3)
+
+        ax3.plot(times, states[:, 2])
+        ax3.set_title("Position weight over time")
+        ax3.set_xlabel("Time")
+        ax3.set_ylabel("$w_1$")
+        ax3.grid(True, alpha=0.3)
+
+        ax4.plot(times, states[:, 3])
+        ax4.set_title("Velocity weight over time")
+        ax4.set_xlabel("Time")
+        ax4.set_ylabel("$w_2$")
+        ax4.grid(True, alpha=0.3)
+
+        fig.tight_layout()
+        plt.show()
+
+    visualize()
+
+
+@app.cell
+def _(FuncAnimation, Pendulum, np, plt):
+    def to_cartesian(angle, length):
+        return np.sin(angle) * length, np.cos(angle) * length
 
     def animate():
-        # Rod length
-        L = 1
-        # Initial state
-        t0, tf = 0, 30
-        s0 = np.array([0.1, 0.0, 0.1, 0.1])
-        h = 0.001
+        length = 1.0
+        initial_time, final_time = 0.0, 10.0
+        step_size = 0.001
+        pendulum = Pendulum(angle=0.1, velocity=0.0, w1=0.1, w2=0.1)
+        simulation = pendulum.simulate(initial_time, final_time, step_size)
+        times = simulation.times
+        states = simulation.states
 
-        times, states = integrate(
-            rk4, pendulum, s0, t0, tf, h
-        )
         fig, ax = plt.subplots()
-
-        ax.set_xlim(-1.2 * L, 1.2 * L)
-        ax.set_ylim(-1.2 * L, 1.2 * L)
+        ax.set_xlim(-1.2 * length, 1.2 * length)
+        ax.set_ylim(-1.2 * length, 1.2 * length)
         ax.set_aspect("equal")
 
-        x, y = to_cartesian(states[:, 0], L)
+        x, y = to_cartesian(states[:, 0], length)
         rod, = ax.plot([0, x[0]], [0, y[0]], "o-")
-
 
         def update(frame: int):
             rod.set_data([0, x[frame]], [0, y[frame]])
@@ -70,17 +88,13 @@ def _(integrate, mo, np, pendulum, plt, rk4):
             fig,
             update,
             frames=range(0, len(times), 4),
-            interval=h * 4 * 1000,
+            interval=step_size * 4 * 1000,
             blit=True,
             repeat=False,
         )
-        animation.save("pendulum.mp4", writer="ffmpeg")
-        with open("pendulum.mp4", "rb") as f:
-            return mo.video(f.read())
+        return animation
 
-
-
-    animate()
+    animation = animate()
 
 
 if __name__ == "__main__":
