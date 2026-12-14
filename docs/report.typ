@@ -132,3 +132,10 @@ The stability condition of such system is that $tr(A) < 0$ and $det(A) >0$. With
 $ - w_2 - gamma < 0, w_2 > - gamma $
 $ -w_0^2 + w_1 > 0 , w_1 > w_0^2 $
 
+== Introducing the delay
+
+To solve the ecuation programatically, we implement a history, when reading $t -tau$, we take the closes left and right values from the simulation and interpolate them.
+
+== Parameter sweep, systematically
+
+Systematically vary the learning rate η and sensor delay τ. Identify the critical boundary \((\eta_c, \tau_c)\) where negative feedback flips into positive feedback (a Hopf bifurcation), causing the system to enter a limit cycle or diverge exponentially

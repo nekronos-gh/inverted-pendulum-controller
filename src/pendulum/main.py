@@ -10,15 +10,20 @@ def _():
     import numpy as np
     from matplotlib.animation import FuncAnimation
 
-    from pendulum.pendulum import Pendulum
+    from pendulum.model import Pendulum
 
     return FuncAnimation, Pendulum, np, plt
 
 
 @app.cell
+def _():
+    return
+
+
+@app.cell
 def _(Pendulum, plt):
-    TAU = 0.2
-    ETA = 0.1
+    TAU = 0.1
+    ETA = 0.5
     def visualize():
         pendulum = Pendulum(0.1, 0.0, tau=TAU, eta=ETA)
         simulation = pendulum.simulate(0.0, 100.0, 0.1)
