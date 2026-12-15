@@ -8,7 +8,6 @@ app = marimo.App(width="medium")
 def _():
     import matplotlib.pyplot as plt
     import numpy as np
-    from matplotlib.animation import FuncAnimation
 
     from pendulum.model import Pendulum
 
@@ -22,7 +21,9 @@ def _(Pendulum, np, plt):
         ETA, TAU = 1.0, 0.0
         W0 = np.random.default_rng(0).uniform(-0.01, 0.01, 2)  # random small weights
 
-        simulation = Pendulum(0.1, 0.0, *W0, eta=ETA, tau=TAU).simulate(0.0, 100.0, 0.02)
+        simulation = Pendulum(0.1, 0.0, *W0, eta=ETA, tau=TAU).simulate(
+            0.0, 100.0, 0.02
+        )
         t = simulation.times
         x, v, w1, w2 = simulation.states.T
 
@@ -40,8 +41,10 @@ def _(Pendulum, np, plt):
         for ax in (state, weights):
             ax.grid(True, alpha=0.3)
             ax.legend()
-        fig.suptitle(f"Baseline: $\\tau$ = {TAU}, $\\eta$ = {ETA}, "
-                     f"$w(0)$ = ({W0[0]:.4f}, {W0[1]:.4f})")
+        fig.suptitle(
+            f"Baseline: $\\tau$ = {TAU}, $\\eta$ = {ETA}, "
+            f"$w(0)$ = ({W0[0]:.4f}, {W0[1]:.4f})"
+        )
         fig.tight_layout()
         plt.show()
 
@@ -66,7 +69,7 @@ def _(Pendulum, np, plt):
         before = np.abs(x[-WINDOW * 2 : -WINDOW]).max()  # largest swing, t = 80-90
         after = np.abs(x[-WINDOW:]).max()  # largest swing, t = 90-100
         # Overflowed runs give NaN, and NaN comparisons are False: unstable
-        # Euristic for cheking if its stabilizing
+        # Heuristic for checking if it is stabilizing
         return after == 0 or after < before
 
     def critical_delay(eta, low, high, steps):
@@ -83,7 +86,7 @@ def _(Pendulum, np, plt):
         return (low + high) / 2
 
     def plot_critical():
-        """Plot critial Tau values where it moves from stable to unstable"""
+        """Plot critical tau values where it moves from stable to unstable"""
         TAU_RANGE = (0, 0.4)
         SAMPLING_SIZE = 10
         eta_values = np.logspace(0, 4, 20)
@@ -104,8 +107,15 @@ def _(Pendulum, np, plt):
         # The point used by the next cell
         CHOSEN = 3
         chosen_eta, chosen_tau = eta_values[CHOSEN], tau_c[CHOSEN]
-        ax.plot(chosen_eta, chosen_tau, "o", ms=5, color="gold",
-                markeredgecolor="black", zorder=3)
+        ax.plot(
+            chosen_eta,
+            chosen_tau,
+            "o",
+            ms=5,
+            color="gold",
+            markeredgecolor="black",
+            zorder=3,
+        )
         ax.annotate(
             f"$\\eta$ = {chosen_eta:.3f}\n$\\tau_c$ = {chosen_tau:.4f}",
             xy=(chosen_eta, chosen_tau),
@@ -188,7 +198,7 @@ def _(Pendulum, critical_eta, critical_tau, np, plt):
         with np.errstate(all="ignore"):
             a = Pendulum(0.1, 0.0, eta=eta, tau=tau).simulate(0.0, 300.0, 0.02)
             b = Pendulum(0.1 + d0, 0.0, eta=eta, tau=tau).simulate(0.0, 300.0, 0.02)
-            # Distance between points in the two simmulations
+            # Distance between points in the two simulations
             distance = np.linalg.norm(b.states[:, :2] - a.states[:, :2], axis=1)
             # Filter out, infinite distance, big distances, and 0 distances
             close = np.isfinite(distance) & (distance > 0) & (distance < 1e-3)
@@ -201,7 +211,9 @@ def _(Pendulum, critical_eta, critical_tau, np, plt):
 
         plt.plot(taus, lams, "ko-")
         plt.axhline(0, color="black", lw=0.8)
-        plt.axvline(critical_tau, color="gray", ls="--", label=f"$\\tau_c$ = {critical_tau:.4f}")
+        plt.axvline(
+            critical_tau, color="gray", ls="--", label=f"$\\tau_c$ = {critical_tau:.4f}"
+        )
         plt.xlabel("Sensor delay $\\tau$")
         plt.ylabel("$\\lambda_{max}$  (< 0 stable, > 0 unstable)")
         plt.title(f"Largest Lyapunov exponent at $\\eta$ = {critical_eta:.3f}")

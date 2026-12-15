@@ -1,8 +1,14 @@
 import numpy as np
 
-from pendulum.numerical.types import (DelayedDerivative, Derivative,
-                                      FloatArray, Simulation, State,
-                                      StepMethod, StepResult)
+from pendulum.numerical.types import (
+    DelayedDerivative,
+    Derivative,
+    FloatArray,
+    Simulation,
+    State,
+    StepMethod,
+    StepResult,
+)
 
 
 def rk4(f: Derivative, t: float, s: State, h: float) -> StepResult:

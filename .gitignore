@@ -10,3 +10,11 @@ wheels/
 .venv
 
 pendulum.mp4
+
+# Tool caches
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# marimo session outputs (rewritten on every run)
+__marimo__/

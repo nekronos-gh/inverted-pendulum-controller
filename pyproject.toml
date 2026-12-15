@@ -7,10 +7,10 @@ authors = [
     { name = "Eduardo Rodríguez Sánchez", email = "edubuntu2002@gmail.com" },
 ]
 requires-python = ">=3.13"
-dependencies = ["manim>=0.22.1", "matplotlib>=3.11.2", "numpy>=2.5.5"]
-
-[project.scripts]
-pendulum = "pendulum:main"
+dependencies = [
+ "matplotlib>=3.11.2",
+ "numpy>=2.5.5",
+]
 
 [build-system]
 requires = ["hatchling"]

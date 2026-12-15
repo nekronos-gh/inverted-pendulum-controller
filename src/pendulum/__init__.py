@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from pendulum!")
+"""Inverted pendulum with an adaptive delayed-feedback controller"""
