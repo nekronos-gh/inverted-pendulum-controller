@@ -138,11 +138,45 @@ def _(Pendulum, critical_eta, critical_tau, np, plt):
                 ax.grid(True, alpha=0.3)
                 ax.legend(loc="best")
 
-        fig.suptitle("Phase portraits (top) and weight trajectories (bottom)")
         fig.tight_layout()
         plt.show()
 
     plot_regimes()
+
+
+@app.cell
+def _(Pendulum, critical_eta, critical_tau, np, plt):
+    def lyapunov(eta, tau, d0=1e-8):
+        """Largest Lyapunov exponent: how fast two runs d0 apart separate
+
+        Negative: they come together (stable). Positive: they fly apart (unstable)
+        Only x and v are compared, the weights can rest at many values
+        """
+        with np.errstate(all="ignore"):
+            a = Pendulum(0.1, 0.0, eta=eta, tau=tau).simulate(0.0, 300.0, 0.02)
+            b = Pendulum(0.1 + d0, 0.0, eta=eta, tau=tau).simulate(0.0, 300.0, 0.02)
+            # Distance between points in the two simmulations
+            distance = np.linalg.norm(b.states[:, :2] - a.states[:, :2], axis=1)
+            # Filter out, infinite distance, big distances, and 0 distances
+            close = np.isfinite(distance) & (distance > 0) & (distance < 1e-3)
+        return np.polyfit(a.times[close], np.log(distance[close]), 1)[0]  # slope
+
+    def plot_lyapunov():
+
+        taus = np.linspace(critical_tau - 0.15, critical_tau + 0.06, 15)
+        lams = [lyapunov(critical_eta, tau) for tau in taus]
+
+        plt.plot(taus, lams, "ko-")
+        plt.axhline(0, color="black", lw=0.8)
+        plt.axvline(critical_tau, color="gray", ls="--", label=f"$\\tau_c$ = {critical_tau:.4f}")
+        plt.xlabel("Sensor delay $\\tau$")
+        plt.ylabel("$\\lambda_{max}$  (< 0 stable, > 0 unstable)")
+        plt.title(f"Largest Lyapunov exponent at $\\eta$ = {critical_eta:.3f}")
+        plt.legend()
+        plt.grid(True, alpha=0.3)
+        plt.show()
+
+    plot_lyapunov()
 
 
 if __name__ == "__main__":
