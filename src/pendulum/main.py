@@ -12,7 +12,7 @@ def _():
 
     from pendulum.model import Pendulum
 
-    return FuncAnimation, Pendulum, np, plt
+    return Pendulum, np, plt
 
 
 @app.cell
@@ -49,26 +49,6 @@ def _(Pendulum, np, plt):
                 high = middle
         return (low + high) / 2
 
-    def run(eta, tau, final_time=200.0):
-        """Simulate one pendulum and return it; its trajectory is in .simulation"""
-        pendulum = Pendulum(0.1, 0.0, eta=eta, tau=tau)
-        with np.errstate(all="ignore"):
-            pendulum.simulate(0.0, final_time, 0.02)
-        return pendulum
-
-    def is_limit_cycle(pendulum, windows=5, window=500):
-        """True if the swing settles to a steady, nonzero size
-
-        Looks at the largest swing in each of the last `windows` 10 s windows
-        """
-        x = pendulum.simulation.states[:, 0]
-        swings = np.abs(x[-windows * window :]).reshape(windows, window).max(axis=1)
-        return bool(
-            np.all(np.isfinite(swings))  # didn't blow up
-            and swings.min() > 1e-6  # didn't die out
-            and swings.max() < 1.1 * swings.min()  # same size in every window
-        )
-
     def plot_critical():
         """Plot critial Tau values where it moves from stable to unstable"""
         TAU_RANGE = (0, 0.4)
@@ -88,97 +68,81 @@ def _(Pendulum, np, plt):
         )
         ax.set_xscale("log")
 
+        # The point used by the next cell
+        CHOSEN = 3
+        chosen_eta, chosen_tau = eta_values[CHOSEN], tau_c[CHOSEN]
+        ax.plot(chosen_eta, chosen_tau, "o", ms=5, color="gold",
+                markeredgecolor="black", zorder=3)
+        ax.annotate(
+            f"$\\eta$ = {chosen_eta:.3f}\n$\\tau_c$ = {chosen_tau:.4f}",
+            xy=(chosen_eta, chosen_tau),
+            xytext=(chosen_eta * 4, chosen_tau - 0.12),
+            arrowprops=dict(arrowstyle="->", color="black"),
+            bbox=dict(boxstyle="round", fc="white", ec="black"),
+        )
+
         ax.set_ylim(*TAU_RANGE)
         ax.set_xlabel(r"Learning rate $\eta$")
         ax.set_ylabel(r"Sensor delay $\tau$")
         ax.set_title(r"Critical delay $\tau_c(\eta)$")
         ax.legend()
         plt.show()
+        return chosen_eta, chosen_tau
 
-    plot_critical()
+    critical_eta, critical_tau = plot_critical()
+    return critical_eta, critical_tau
 
 
 @app.cell
-def _(Pendulum, plt):
-    TAU = 0.1
-    ETA = 0.5
+def _(Pendulum, critical_eta, critical_tau, np, plt):
+    def plot_regimes():
+        """Phase portraits (x vs v) and weight trajectories (w1 vs w2) per regime"""
+        ETA = critical_eta  # chosen point from the previous cell
+        STEP_SIZE = 0.02
+        CUTOFF = 3.0  # stop plotting a run once |x| passes this (it is blowing up)
+        regimes = {
+            "Overdamped/Stable": critical_tau - 0.08,
+            # Critical delay: swings slowly, never a true cycle
+            "Limit Cycle": critical_tau,
+            "Chaotic/Divergent": critical_tau + 0.03,
+        }
 
-    def visualize():
-        pendulum = Pendulum(0.1, 0.0, tau=TAU, eta=ETA)
-        simulation = pendulum.simulate(0.0, 100.0, 0.1)
-        times = simulation.times
-        states = simulation.states
+        fig, axes = plt.subplots(2, 3, figsize=(14, 8))
+        for column, (name, tau) in enumerate(regimes.items()):
+            with np.errstate(all="ignore"):
+                states = (
+                    Pendulum(0.1, 0.0, eta=ETA, tau=tau)
+                    .simulate(0.0, 300.0, STEP_SIZE)
+                    .states
+                )
+            blown_up = ~(np.abs(states[:, 0]) < CUTOFF)  # NaN counts as blown up
+            if blown_up.any():
+                states = states[: np.argmax(blown_up)]
+            x, v, w1, w2 = states.T
 
-        fig, ((ax1, ax2), (ax3, ax4)) = plt.subplots(2, 2, figsize=(10, 7))
-        fig.suptitle("Pendulum and controller dynamics")
+            phase, weights = axes[:, column]
+            phase.plot(x, v, lw=0.8)
+            phase.plot(x[0], v[0], "go", label="start")
+            phase.plot(x[-1], v[-1], "rx", label="end")
+            phase.set_title(f"{name}\n$\\eta$ = {ETA:.3f}, $\\tau$ = {tau:.4f}")
+            phase.set_xlabel("Angle $x$")
+            phase.set_ylabel("Angular velocity $v$")
 
-        ax1.plot(states[:, 0], states[:, 1])
-        ax1.set_title("Pendulum phase space")
-        ax1.set_xlabel("Angular position")
-        ax1.set_ylabel("Angular velocity")
-        ax1.grid(True, alpha=0.3)
+            weights.plot(w1, w2, lw=0.8)
+            weights.plot(w1[0], w2[0], "go", label="start")
+            weights.plot(w1[-1], w2[-1], "rx", label="end")
+            weights.set_xlabel("$w_1$")
+            weights.set_ylabel("$w_2$")
 
-        ax2.plot(states[:, 2], states[:, 3])
-        ax2.set_title("Controller parameter space")
-        ax2.set_xlabel("Position weight ($w_1$)")
-        ax2.set_ylabel("Velocity weight ($w_2$)")
-        ax2.grid(True, alpha=0.3)
+            for ax in (phase, weights):
+                ax.grid(True, alpha=0.3)
+                ax.legend(loc="best")
 
-        ax3.plot(times, states[:, 2])
-        ax3.set_title("Position weight over time")
-        ax3.set_xlabel("Time")
-        ax3.set_ylabel("$w_1$")
-        ax3.grid(True, alpha=0.3)
-
-        ax4.plot(times, states[:, 3])
-        ax4.set_title("Velocity weight over time")
-        ax4.set_xlabel("Time")
-        ax4.set_ylabel("$w_2$")
-        ax4.grid(True, alpha=0.3)
-
+        fig.suptitle("Phase portraits (top) and weight trajectories (bottom)")
         fig.tight_layout()
         plt.show()
 
-    visualize()
-
-
-@app.cell
-def _(FuncAnimation, Pendulum, np, plt):
-    def to_cartesian(angle, length):
-        return np.sin(angle) * length, np.cos(angle) * length
-
-    def animate():
-        length = 1.0
-        initial_time, final_time = 0.0, 10.0
-        step_size = 0.001
-        pendulum = Pendulum(angle=0.1, velocity=0.0, w1=0.1, w2=0.1)
-        simulation = pendulum.simulate(initial_time, final_time, step_size)
-        times = simulation.times
-        states = simulation.states
-
-        fig, ax = plt.subplots()
-        ax.set_xlim(-1.2 * length, 1.2 * length)
-        ax.set_ylim(-1.2 * length, 1.2 * length)
-        ax.set_aspect("equal")
-
-        x, y = to_cartesian(states[:, 0], length)
-        (rod,) = ax.plot([0, x[0]], [0, y[0]], "o-")
-
-        def update(frame: int):
-            rod.set_data([0, x[frame]], [0, y[frame]])
-            return (rod,)
-
-        animation = FuncAnimation(
-            fig,
-            update,
-            frames=range(0, len(times), 4),
-            interval=step_size * 4 * 1000,
-            blit=True,
-            repeat=False,
-        )
-        return animation
-
-    animation = animate()
+    plot_regimes()
 
 
 if __name__ == "__main__":
