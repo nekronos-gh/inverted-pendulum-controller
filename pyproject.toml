@@ -1,7 +1,7 @@
 [project]
 name = "pendulum"
 version = "0.1.0"
-description = "Add your description here"
+description = "Inverted pendulum with an adaptive delayed-feedback controller: simulation and stability analysis"
 readme = "README.md"
 authors = [
     { name = "Eduardo Rodríguez Sánchez", email = "edubuntu2002@gmail.com" },
@@ -11,7 +11,6 @@ dependencies = ["manim>=0.22.1", "matplotlib>=3.11.2", "numpy>=2.5.5"]
 
 [project.scripts]
 pendulum = "pendulum:main"
-animation = "pendulum:animation"
 
 [build-system]
 requires = ["hatchling"]

@@ -139,3 +139,20 @@ To solve the ecuation programatically, we implement a history, when reading $t -
 == Parameter sweep, systematically
 
 Systematically vary the learning rate η and sensor delay τ. Identify the critical boundary \((\eta_c, \tau_c)\) where negative feedback flips into positive feedback (a Hopf bifurcation), causing the system to enter a limit cycle or diverge exponentially
+
+
+// ROUGH DRAFT: to be expanded once the code is finished.
+
+=== What the sweep shows
+
+For each learning rate $eta$ we look for the critical delay $tau_c$: below it the pendulum settles upright, above it the pendulum falls over (the simulation blows up). For slow learning ($eta lt.eq 1$) the critical delay is about $tau_c approx 0.33$. Faster learning makes the system more fragile: $tau_c approx 0.29$ at $eta = 100$ and $tau_c approx 0.12$ at $eta = 1000$.
+
+=== The simulations settle or blow up, but never keep oscillating
+
+We expected that just past $tau_c$ the pendulum might keep swinging forever with a fixed size (a limit cycle). It does not: every run either settles or blows up. Runs very close to $tau_c$ can swing at an almost constant size for a long time, but eventually they go one way or the other.
+
+The reason is the learning rule. While the pendulum swings, the controller keeps changing its weights, and with the delay this makes things worse, so the swing grows instead of staying the same. To get a steady swing, something would have to stop the weights from changing forever, for example making them slowly shrink back (weight decay).
+
+=== Finding the exact critical delay
+
+The simulation can only narrow $tau_c$ down: runs just below it settle and runs just above it blow up, but no run sits exactly on it. The exact value has to be calculated by hand (stability analysis), using the weights that the simulation reaches at the boundary. For $eta = 3.16$ the calculation gives $tau_c approx 0.3279$ and the simulation gives $0.3281$, so they agree.
