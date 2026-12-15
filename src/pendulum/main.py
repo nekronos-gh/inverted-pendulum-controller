@@ -17,6 +17,39 @@ def _():
 
 @app.cell
 def _(Pendulum, np, plt):
+    def plot_baseline():
+        """Task 2: with no delay, the controller learns to hold the pendulum up"""
+        ETA, TAU = 1.0, 0.0
+        W0 = np.random.default_rng(0).uniform(-0.01, 0.01, 2)  # random small weights
+
+        simulation = Pendulum(0.1, 0.0, *W0, eta=ETA, tau=TAU).simulate(0.0, 100.0, 0.02)
+        t = simulation.times
+        x, v, w1, w2 = simulation.states.T
+
+        fig, (state, weights) = plt.subplots(1, 2, figsize=(12, 4))
+        state.plot(t, x, label="angle $x$")
+        state.plot(t, v, label="angular velocity $v$")
+        state.set_xlabel("Time $t$")
+        state.set_title("Pendulum goes to $(x, v) = (0, 0)$")
+
+        weights.plot(t, w1, label="$w_1$")
+        weights.plot(t, w2, label="$w_2$")
+        weights.set_xlabel("Time $t$")
+        weights.set_title("Controller weights settle")
+
+        for ax in (state, weights):
+            ax.grid(True, alpha=0.3)
+            ax.legend()
+        fig.suptitle(f"Baseline: $\\tau$ = {TAU}, $\\eta$ = {ETA}, "
+                     f"$w(0)$ = ({W0[0]:.4f}, {W0[1]:.4f})")
+        fig.tight_layout()
+        plt.show()
+
+    plot_baseline()
+
+
+@app.cell
+def _(Pendulum, np, plt):
     def is_stable(eta, tau):
         """True if the swing is still shrinking at the end of a 100 s run"""
         WINDOW = 500
