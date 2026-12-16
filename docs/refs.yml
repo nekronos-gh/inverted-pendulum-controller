@@ -13,8 +13,7 @@ widrow1960:
   page-range: 96-104
   parent:
     type: proceedings
-    title: "IRE WESCON Convention Record"
-    volume: 4
+    title: "IRE WESCON Convention Record, Part 4"
 
 wolf1985:
   type: article
@@ -34,3 +33,58 @@ strogatz2015:
   author: "Strogatz, Steven H."
   publisher: Westview Press
   date: 2015
+
+stepan2009:
+  type: article
+  title: Delay effects in the human sensory system during balancing
+  author: "Stépán, Gábor"
+  date: 2009
+  page-range: 1195-1212
+  parent:
+    type: periodical
+    title: "Philosophical Transactions of the Royal Society A"
+    volume: 367
+
+cabrera2002:
+  type: article
+  title: On-off intermittency in a human balancing task
+  author: ["Cabrera, Juan Luis", "Milton, John G."]
+  date: 2002
+  page-range: 158702
+  parent:
+    type: periodical
+    title: Physical Review Letters
+    volume: 89
+
+insperger2013:
+  type: article
+  title: Acceleration feedback improves balancing against reflex delay
+  author: ["Insperger, Tamás", "Milton, John", "Stépán, Gábor"]
+  date: 2013
+  page-range: 20120763
+  parent:
+    type: periodical
+    title: Journal of the Royal Society Interface
+    volume: 10
+
+pyragas1992:
+  type: article
+  title: Continuous control of chaos by self-controlling feedback
+  author: "Pyragas, Kestutis"
+  date: 1992
+  page-range: 421-428
+  parent:
+    type: periodical
+    title: "Physics Letters A"
+    volume: 170
+
+annaswamy2021:
+  type: article
+  title: A historical perspective of adaptive control and learning
+  author: ["Annaswamy, Anuradha M.", "Fradkov, Alexander L."]
+  date: 2021
+  page-range: 18-41
+  parent:
+    type: periodical
+    title: Annual Reviews in Control
+    volume: 52

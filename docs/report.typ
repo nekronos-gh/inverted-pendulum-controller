@@ -7,11 +7,17 @@
 #show figure.caption: set text(size: 9.5pt)
 
 #align(center)[
+  HPC Master program 2026-2027 \
+  Course: Computational Physics \
+  Lecturer: Dr. Ana Proykova, Prof. Doctor Habil \
   #v(0.6em)
+  Interim Project: \
   #text(size: 15pt, weight: "bold")[Adaptive control of an inverted pendulum with sensor delay] \
   #v(0.4em)
-  Eduardo Rodríguez Sánchez \
-  Code: #link("https://github.com/nekronos-gh/inverted-pendulum-controller")[github.com/nekronos-gh/inverted-pendulum-controller] \
+  Student: Eduardo Rodríguez Sánchez, fac \# ........, Sofia University \
+  #link(
+    "https://github.com/nekronos-gh/inverted-pendulum-controller",
+  )[github.com/nekronos-gh/inverted-pendulum-controller] \
   2026
 ]
 
@@ -26,6 +32,13 @@ Since we are working with a real system, we have to account for external factors
 In this project the controller is not tuned by hand: it _learns_ its two gains while it is working, with a learning rate $eta$. So there are two things that can go wrong, the delay and learning too fast, and the goal is to find for which pairs $(eta, tau)$ the pendulum stays up.
 
 The classical work on this problem is by Stépán @stepan1989, who studied how delays change the stability of mechanical systems, and the adaptive rule we use is in the spirit of the old Widrow-Hoff learning rule @widrow1960.
+More recent work has moved from machines to people and to learning systems: experiments on human stick balancing measure how the reaction delay limits what we can balance @cabrera2002 @stepan2009 @insperger2013, and adaptive control is now studied together with modern machine learning @annaswamy2021.
+
+== Why is research in the field of interest?
+
++ *Human balance.* Experiments where people balance a stick show that the reaction delay sets a limit on what can be balanced, and that near this limit the motion becomes intermittent: long quiet periods broken by sudden corrections @cabrera2002 @stepan2009. Insperger, Milton and Stépán showed that adding extra information to the feedback can push this limit further @insperger2013.
++ *Delay as a tool.* Delay is not always the enemy: Pyragas @pyragas1992 showed that feeding back a delayed copy of a signal can be used to _control_ chaos. So knowing where delay stabilises and where it destabilises is useful in both directions.
++ *Learning controllers with latency.* Controllers that adapt while they work (or are trained, as in reinforcement learning) are now common in robotics, and they always run with some latency. Annaswamy and Fradkov @annaswamy2021 review how adaptive control and learning grew together. A small model like ours shows in a simple way how learning speed and delay interact.
 
 
 == The model
@@ -160,4 +173,4 @@ We built a small delayed-equation simulator from scratch (RK4 plus an interpolat
 The code is written in Python with NumPy and Matplotlib, organised as a marimo notebook, and the report is written in Typst. Thanks to the lecturer, Prof. Ana Proykova, for the idea of the project. An AI assistant (Claude, Anthropic) was used to help with drafting this report and creating the plots for it.
 
 #pagebreak()
-#bibliography("refs.yml", title: "References", style: "american-physics-society")
+#bibliography("refs.yml", title: "References", style: "ieee")
