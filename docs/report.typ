@@ -1,158 +1,163 @@
-= Physical pendulum
+#set document(title: "Adaptive control of an inverted pendulum with sensor delay")
+#set page(paper: "a4", margin: 2.2cm, numbering: "1")
+#set text(size: 11pt)
+#set par(justify: true)
+#set heading(numbering: "1.")
+#set figure(gap: 0.8em)
+#show figure.caption: set text(size: 9.5pt)
 
-The ecuation of motion is governed by Newtons second law:
+#align(center)[
+  #v(0.6em)
+  #text(size: 15pt, weight: "bold")[Adaptive control of an inverted pendulum with sensor delay] \
+  #v(0.4em)
+  Eduardo Rodríguez Sánchez \
+  Code: #link("https://github.com/nekronos-gh/inverted-pendulum-controller")[github.com/nekronos-gh/inverted-pendulum-controller] \
+  2026
+]
 
-- Angular velocity: $(dif x) / (dif t) = v(t)$
-- Angular acceleration: $(dif v) / (dif t) = w_0^2x(t) - gamma v(t) + u(t)$
+#v(1em)
 
-Where $x(t)$ is the angle of displacement, $w_0^2x(t)$ is the gravitational force, $gamma v(t)$ is the friction force. In the angular acceleration, the $u(t)$ would be the AI control input, defined as:
+= Introduction
+
+An inverted pendulum falls over on its own, so something has to keep pushing it back up. A person balancing a stick on their finger does exactly this, and so does a robot. We will call this balancing agent a *controller*.
+
+Since we are working with a real system, we have to account for external factors (e.g. sensor speed, cable latency or processing speed), which make the controller read the states of the system with a delay of $tau$. If the delay is small the pendulum can be held up, and if it is too large the corrections of the controller arrive too late and they push the pendulum the wrong way.
+
+In this project the controller is not tuned by hand: it _learns_ its two gains while it is working, with a learning rate $eta$. So there are two things that can go wrong, the delay and learning too fast, and the goal is to find for which pairs $(eta, tau)$ the pendulum stays up.
+
+The classical work on this problem is by Stépán @stepan1989, who studied how delays change the stability of mechanical systems, and the adaptive rule we use is in the spirit of the old Widrow-Hoff learning rule @widrow1960.
+
+
+== The model
+
+The pendulum has an angle $x(t)$ and an angular velocity $v(t)$:
+
+$ (dif x) / (dif t) = v(t) $
+$ (dif v) / (dif t) = w_0^2 x(t) - gamma v(t) + u(t) $
+
+where $w_0^2 x(t)$ is gravity (pulling the pendulum away from upright), $gamma v(t)$ is friction, and $u(t)$ is the controller, which only sees the delayed state:
 
 $ u(t) = -w_1(t) x(t - tau) - w_2(t) v(t - tau) $
 
-Where $tau$ is the delay between the system and the controller. And since the controler is adapatative, its weithgts evolve via gradient descent:
+The weights learn by gradient descent:
 
-- $(dif w_1) / (dif t) = eta x(t)x(t- tau)$
-- $(dif w_2) / (dif t) = eta x(t)v(t- tau)$
+$ (dif w_1) / (dif t) = eta x(t)x(t- tau) $
+$ (dif w_2) / (dif t) = eta x(t)v(t- tau) $
 
-Therefore our simulation has only four variables $S = mat(x(t); v(t); w_1(t); w_2(t))$
+so the full state has four variables $S = mat(x; v; w_1; w_2)$. Throughout this project we use $w_0 = 1$ and $gamma = 0.2$ as the selected parameters.
 
-Mathematically, an equilibrium point is where the system stops evoling. Given $(dif x) / (dif t) = f(x)$, then our equilibrium point is $x^*$ where $f(x^*) = 0$. The equilibrium can be asymtotically stable, if intial conditions of the funtion converge to a value, or unstable if the diverge.
+#pagebreak()
 
-If we add a small perturbation near the equilibrium point to understand what is happening $x(t) = x^* - epsilon(t)$, and since the equilibrium is constant $(dif epsilon) / (dif t) = f(x^* + epsilon)$. Using a first-order taylor expansion, around the equilibrium $f(x^* + epsilon ) approx f(x^*) + f'(x^*) epsilon = f'(x^*) epsilon$.
+= My contribution
 
-Since $(dif epsilon) / (dif t) approx f'(x^*) epsilon$, then $epsilon(t) approx epsilon(0)e^(f'(x*)t)$, and therefore we can distinguish three cases:
-- $f'(x*) < 0$: Unstable, the error does not sonverge
-- $f'(x*) = 0$: Inconclusive
-- $f'(x*) > 0$: Locally asymtotically stable
+- A small simulation library written from scratch: an RK4 solver and a delayed-equation integrator that keeps a history of the past states.
+- A sweep over the learning rate $eta$ that finds the critical delay $tau_c(eta)$ with a binary search.
+- Phase portraits of the three regimes (stable, critical, divergent) and an estimate of the largest Lyapunov exponent as an independent check of $tau_c$.
 
-For now, lets imagine there is no conroler ($u(t) = 0$). We can express the system as linear dynamic system:
+= Implementation
 
-$ dif / (dif t) mat(x; v;) = mat(0, 1; w_0^2, - gamma) mat(x; v) $
-$ A = mat(0, 1; w_0^2, - gamma) $
+== Numerical method
 
-Lets calcualte the eigenvalues of the matrix:
+The equations cannot be solved analytically, because the weights and the state feed into each other, so we use RK4. It takes four slopes inside one step of size $h$ and averages them:
 
-$ A X = lambda X $
-Form some $X != 0$
-$ (A - lambda I) X = 0 $
-$ A - lambda I = mat(- lambda, 1; w_0^2, - gamma - lambda) $
-$ det mat(- lambda, 1; w_0^2, - gamma - lambda) = 0 $
-$ -lambda(-gamma-lambda) - w_o^2 = lambda^2 + gamma lambda -w_0^2 =0 $
-$ (-gamma plus.minus sqrt(gamma^2 + 4w_0^2)) / 2 = lambda $
-
-== Approximating x(t), v(t)
-
-=== Building RK4
-
-We are given a diferential equation for the angular acceleration of the system:
-$ (dif v) / (dif t) = w_0^2x(t) - gamma v(t) + u(t) $
-
-By integrating this formula analtically, we would obtain the angular velocity $v(t)$, and by integrating the result, we would obtian the position $x(t)$. But, since the controller introduces nonlinear interactions between the physical state and the evolving weithgs, we cannot solve analtically.
-
-Using some approximation methods would allow us to approximate both functions, by defining an initial state $(x_0, v_0)$.
-
-One such method is Euler's method, in which we use the information given by the differential ecuation to predict the shape of the unknown function. If we imagine that the derivative is the slope of the tangent $k$ in a point in our funciton, then we can take a sep of size $h$ with that amount of slope. The by iteratively doing this we would approximate the following $n$ points of the unknown funtion starting from an initial state. But as you can imagine, the error keeps building up over time, and its direclty proportional to the step size.
-
-$ k = f(t, x) $
-$ x_(n+1) = x_n + k h $
-
-In fact, Euler is a first-order method, which means the error of the predictions is proportional to the squared step size, and the global error is proportional to the step size. this makes it impractical since we would need to select a very small $h$ and evaluate many times.
-
-A way to reduce the error of this approach would be taking the value of the derivative in the middle of the step, instead of just at the beginning. We would take the initial slope, take half a step with that slope, measure the slope again, and use that slope to take the actual step. This is called RK2, which leads to smaller relative errors.
-
-$ k_1 = f(t, x) $
-$ x_("mid") = x_n + k_1 h/2 $
-$ k_"mid" = f(t + h /2, x_"mid") $
-$ x_(n+1) = x_n + k_("mid") h $
-
-
-Increating in complexity, RK4 builds on RK2, by staimating the average slope. The first slope and the second one are computed just as in RK2, but for a thir slope we estimate it taking half a step witht the previous slope and evaluating. The last slope will be calucated by estimating the end point using the previous slope. Then the actual slope for the final estimation will be the weighted average with specific coeficients, to cancel lower order errors.
-
-$ k_1 = f(t, x) $
-$ x_"m1" = x_n + k_1 h/2 $
-$ k_2 = f(t + h/2, x_"m1") $
-$ x_"m2" = x_n + k_2 h/2 $
-$ k_3 = f(t + h/2, x_"m2") $
-$ x_"end" = x_n + k_3 h $
-$ k_4 = f(t + h, x_"end") $
-$ x_(n+1) = x_n + (k_1 + 2k_2 + 2k_3 + k_4) /6 h $
-
-Where $k_2$ is in the midpoint, $k_3$ is in $x = x_n + k_2 h/2$ and $k_4$ is in $x = x_n + k_3 h$.
-
-=== Coupled differential equations
-
-Since our problem is composed of two coupled differential equations, we need to be able to operate on them at the same time.
-$ dot(x) = v $
-$ dot(v) = omega_0^2 x - gamma v + u(t) $
-
-We can define a state vector as $S = mat(x; v; w_1; w_2)$, together with its derivative
-
-$ dot(S) = mat(v; omega_0^2 x - gamma v + u(t)) = F(t, S) $
-
-Thankfully, the RK4 algorithm operates in the same way as before:
 $ k_1 = F(t, S_n) $
 $ k_2 = F(t + h/2, S_n + k_1 h/2 ) $
 $ k_3 = F(t + h/2, S_n + k_2 h/2 ) $
 $ k_4 = F(t + h, S_n + k_3 h ) $
 $ S_(n+1) = S_n + (k_1 + 2k_2 + 2k_3 + k_4) /6 h $
 
-== Just the pendulum
+Since the weights are part of the state vector $S$, RK4 integrates the pendulum and the learning together, with the same accuracy, and we do not need a separate update for the weights. For the analysis we use $h = 0.02$.
 
-Without the adaptive controler, our pendulum is defined by the following state vector
+== Calling the derivative step by step
 
-$ dot(S) = mat(v; omega_0^2 x - gamma v) = F(t, S) $
+RK4 only needs a function that, given a time and a state, returns the derivative. With the delay, the derivative also needs to look at the past, so we give it a third argument: the history $H$ of all the states computed so far. For our pendulum:
 
-Therefore given an initial condition $S_0$, we can employ RK4 to approximate the angular displacement and angular velocity of our system.
+#block(fill: luma(245), inset: 10pt, radius: 4pt, width: 100%, breakable: false)[
+  *Function* $F(t, S, H)$ \
+  #h(1em) $(x, v, w_1, w_2) <- S$ \
+  #h(1em) $(x_d, v_d) <- H(t - tau)$ \
+  #h(1em) $u <- -w_1 x_d - w_2 v_d$ \
+  #h(1em) *return* $display(mat(v; w_0^2 x - gamma v + u; eta x x_d; eta x v_d))$
+]
 
-$ S_0 = mat(0.1; 0), w_0 = 1 $
-$ k_1 = F(t, S_0) = mat(v_0; w_0^2 x_0 - gamma v_0) = mat(0; 0.1) $
-$ k_2 = F(t + h/2, mat(0.1; 0) + mat(0; 0.1) dot 0.5 ) ... $
+The integrator then calls this function over and over, four times per step, saving every new state in the history before taking the next step.
 
-And we calculate $S_1$
+#pagebreak()
+== The history
 
-== Now adding the controller
-We now add the controler with delay zero:
+The history is just two tables that grow by one row every step: the times $t_0, t_1, ..., t_n$ and the states $S_0, S_1, ..., S_n$. At the end of the run the history _is_ the result of the simulation, so nothing has to be copied.
 
-$ dot(S) = mat(v; omega_0^2 x - gamma v + u) = F(t, S) $
-$ u(t) = -w_1 x - w_2 v $
-$ F(t, S) = mat(v; (w_0^2 -w_1)x -(w_2+gamma)v) $
-$ (dif w_1) / (dif t) = eta x^2 $
-$ (dif w_2) / (dif t) = eta x v $
-$ F(t, S) = mat(v; (w_0^2 -w_1)x -(w_2+gamma)v; eta x^2; eta x v) $
+When $F$ asks for the state at a time $t^*$ there are three cases:
 
-=== Proof of convergence
+- $t^* < t_0$: the time is before the start of the simulation. We have no past, so we assume the pendulum was resting at its initial state, $S_0$.
+- $t^*$ is between two stored times: we *interpolate*.
+- $t^* > t_n$: the time is newer than the last stored state. This can happen inside an RK4 step when $tau$ is smaller than $h$. We use the last stored state $S_n$, so in practice the delay can never be smaller than about one step ($h = 0.02$).
 
-Somewhow proof that the derivatives of this weights update make the pendulum stable.
+== Interpolation
 
-Our corresponding system matrix is:
-$ A mat(x; v) = mat(0, 1; w_0^2 - w_1, -(w_2 + gamma)) mat(x; v) $
+The time $t - tau$ almost never falls exactly on a stored time: $tau$ does not have to be a multiple of $h$, and RK4 also evaluates at half steps. So we look for the two stored times around it, $t_i lt.eq t^* < t_(i+1)$, and draw a straight line between their states:
 
-The stability condition of such system is that $tr(A) < 0$ and $det(A) >0$. Without the controler, this conditions are not met, so its unstable. But we can make it stable with the controller if we manage to makw the weights modify the system so it meets the conditions.
+$ alpha = (t^* - t_i) / (t_(i+1) - t_i) $
+$ S(t^*) approx S_i + alpha (S_(i+1) - S_i) $
 
-$ - w_2 - gamma < 0, w_2 > - gamma $
-$ -w_0^2 + w_1 > 0 , w_1 > w_0^2 $
+When $t^*$ is right at $t_i$, $alpha = 0$ and we get $S_i$; when it is at $t_(i+1)$, $alpha = 1$ and we get $S_(i+1)$. Since the stored times are always in increasing order, the pair $t_i, t_(i+1)$ is found with a binary search.
 
-== Introducing the delay
+A straight line is less accurate than RK4 itself, so the interpolation is the weakest point of the method. With $h = 0.02$ the states barely change between two stored points, so the error is small.
 
-To solve the ecuation programatically, we implement a history, when reading $t -tau$, we take the closes left and right values from the simulation and interpolate them.
+#pagebreak()
 
-== Parameter sweep, systematically
+= Results
 
-Systematically vary the learning rate η and sensor delay τ. Identify the critical boundary \((\eta_c, \tau_c)\) where negative feedback flips into positive feedback (a Hopf bifurcation), causing the system to enter a limit cycle or diverge exponentially
+== Baseline: no delay
+
+#figure(
+  image("figures/baseline.png", width: 100%),
+  caption: [Without delay ($tau = 0$, $eta = 1$) and starting from tiny random weights, the controller learns to hold the pendulum up. Left: angle and velocity go to zero. Right: the weights settle.],
+) <baseline>
+
+@baseline shows that the learning rule works. The pendulum first swings quite a lot while the weights are still small, and then it settles. The weights end at $w_1 approx 5.1$ and $w_2 approx 0.07$.
 
 
-// ROUGH DRAFT: to be expanded once the code is finished.
+== Critical delay
 
-=== What the sweep shows
+To decide if a run is stable, we simulate 100 time units and compare the largest swing between $t = 80$ and $90$ with the largest swing between $t = 90$ and $100$. If it is still shrinking the run is stable. This is a heuristic, but it is cheap and robust. Then, for each $eta$, we bisect $tau$ between $0$ and $0.4$ ten times, which narrows $tau_c$ down to about $0.0004$.
 
-For each learning rate $eta$ we look for the critical delay $tau_c$: below it the pendulum settles upright, above it the pendulum falls over (the simulation blows up). For slow learning ($eta lt.eq 1$) the critical delay is about $tau_c approx 0.33$. Faster learning makes the system more fragile: $tau_c approx 0.29$ at $eta = 100$ and $tau_c approx 0.12$ at $eta = 1000$.
+#figure(
+  image("figures/critical_delay.png", width: 75%),
+  caption: [Critical delay $tau_c$ for each learning rate $eta$. Below the curve the pendulum is held up, above it the pendulum falls.],
+) <critical>
 
-=== The simulations settle or blow up, but never keep oscillating
+For slow learning ($eta lt.eq 10$) the critical delay is about $tau_c approx 0.33$ and barely depends on $eta$ (@critical). Faster learning makes the system more fragile: $tau_c approx 0.29$ at $eta = 100$, $approx 0.12$ at $eta = 1000$ and almost zero at $eta = 10^4$. Learning fast means reacting strongly to old information, which is exactly what the delay punishes.
 
-We expected that just past $tau_c$ the pendulum might keep swinging forever with a fixed size (a limit cycle). It does not: every run either settles or blows up. Runs very close to $tau_c$ can swing at an almost constant size for a long time, but eventually they go one way or the other.
+== The three regimes
 
-The reason is the learning rule. While the pendulum swings, the controller keeps changing its weights, and with the delay this makes things worse, so the swing grows instead of staying the same. To get a steady swing, something would have to stop the weights from changing forever, for example making them slowly shrink back (weight decay).
+#figure(
+  image("figures/regimes.png", width: 100%),
+  caption: [Phase portraits ($x$ against $v$, top) and weight trajectories ($w_1$ against $w_2$, bottom) at $eta = 4.281$ for a delay below, at and above $tau_c = 0.3275$.],
+) <regimes>
 
-=== Finding the exact critical delay
+@regimes shows the three cases. Below $tau_c$ the pendulum spirals quickly to the upright position. At $tau_c$ it also spirals in, but very slowly, almost keeping a fixed swing. Above $tau_c$ the swing grows and the pendulum falls, while the weights keep growing (bottom right).
 
-The simulation can only narrow $tau_c$ down: runs just below it settle and runs just above it blow up, but no run sits exactly on it. The exact value has to be calculated by hand (stability analysis), using the weights that the simulation reaches at the boundary. For $eta = 3.16$ the calculation gives $tau_c approx 0.3279$ and the simulation gives $0.3281$, so they agree.
+We expected a real limit cycle (a swing that stays the same forever) at $tau_c$, but every run either settles or blows up. The reason is the learning rule: while the pendulum swings, the weights keep changing, and with the delay this makes the swing grow instead of staying the same. To get a steady swing something would have to stop the weights from growing forever, for example making them slowly shrink back (weight decay). So the labels "limit cycle" and "chaotic" in the figure are the names of the expected regimes; what we actually see is "very slow settling" and "divergence".
+
+
+== Lyapunov exponent
+
+#figure(
+  image("figures/lyapunov.png", width: 70%),
+  caption: [Largest Lyapunov exponent against the delay, at $eta = 4.281$. It crosses zero at $tau_c$.],
+) <lyapunov>
+
+As an independent check, we run two simulations that start a tiny distance apart ($10^(-8)$) and measure how fast they separate (only $x$ and $v$, since the weights can rest at many values). If they come together the exponent is negative (stable), if they fly apart it is positive (unstable) @wolf1985 @strogatz2015. @lyapunov shows that it crosses zero right at the $tau_c$ found by bisection, so both methods agree. It also shows something the bisection does not: the pendulum settles _fastest_ at $tau approx 0.28$, not at small delays, so a bit of delay actually helps damp the swing before it starts to hurt.
+
+= Conclusion
+
+We built a small delayed-equation simulator from scratch (RK4 plus an interpolated history) and used it to study an inverted pendulum held up by a learning controller with a sensor delay. Without delay the controller learns gains that make the pendulum stable. With delay there is a critical value $tau_c$, around $0.33$ for slow learning, that drops quickly when the learning rate goes above about $100$. Two independent methods, bisection on the swing size and the Lyapunov exponent, give the same $tau_c$. We did not find a true limit cycle: with this learning rule the system either settles or falls, and a weight decay term would be the natural next step to look for one.
+
+
+= Acknowledgement
+
+The code is written in Python with NumPy and Matplotlib, organised as a marimo notebook, and the report is written in Typst. Thanks to the lecturer, Prof. Ana Proykova, for the idea of the project. An AI assistant (Claude, Anthropic) was used to help with drafting this report and creating the plots for it.
+
+#pagebreak()
+#bibliography("refs.yml", title: "References", style: "american-physics-society")

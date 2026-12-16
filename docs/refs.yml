@@ -1,0 +1,36 @@
+stepan1989:
+  type: book
+  title: "Retarded Dynamical Systems: Stability and Characteristic Functions"
+  author: "Stépán, Gábor"
+  publisher: Longman Scientific & Technical
+  date: 1989
+
+widrow1960:
+  type: article
+  title: Adaptive switching circuits
+  author: ["Widrow, Bernard", "Hoff, Marcian E."]
+  date: 1960
+  page-range: 96-104
+  parent:
+    type: proceedings
+    title: "IRE WESCON Convention Record"
+    volume: 4
+
+wolf1985:
+  type: article
+  title: Determining Lyapunov exponents from a time series
+  author: ["Wolf, Alan", "Swift, Jack B.", "Swinney, Harry L.", "Vastano, John A."]
+  date: 1985
+  page-range: 285-317
+  parent:
+    type: periodical
+    title: "Physica D"
+    volume: 16
+
+strogatz2015:
+  type: book
+  title: "Nonlinear Dynamics and Chaos"
+  edition: 2
+  author: "Strogatz, Steven H."
+  publisher: Westview Press
+  date: 2015
