@@ -9,7 +9,7 @@
 #align(center)[
   HPC Master program 2026-2027 \
   Course: Computational Physics \
-  Lecturer: Dr. Ana Proykova, Prof. Doctor Habil \
+  Lecturer: Dr. Ana Proykova
   #v(0.6em)
   #text(size: 15pt, weight: "bold")[Adaptive Control of an Inverted Pendulum with Sensor Delay] \
   #v(0.4em)
