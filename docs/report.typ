@@ -11,14 +11,13 @@
   Course: Computational Physics \
   Lecturer: Dr. Ana Proykova, Prof. Doctor Habil \
   #v(0.6em)
-  Interim Project: \
-  #text(size: 15pt, weight: "bold")[Adaptive control of an inverted pendulum with sensor delay] \
+  #text(size: 15pt, weight: "bold")[Adaptive Control of an Inverted Pendulum with Sensor Delay] \
   #v(0.4em)
-  Student: Eduardo Rodríguez Sánchez, fac \# ........, Sofia University \
+  Eduardo Rodríguez Sánchez, 9MI3400880, Sofia University \
   #link(
     "https://github.com/nekronos-gh/inverted-pendulum-controller",
   )[github.com/nekronos-gh/inverted-pendulum-controller] \
-  2026
+  December, 2026
 ]
 
 #v(1em)
@@ -36,7 +35,6 @@ More recent work has moved from machines to people and to learning systems: expe
 
 == Why is research in the field of interest?
 
-+ *Human balance.* Experiments where people balance a stick show that the reaction delay sets a limit on what can be balanced, and that near this limit the motion becomes intermittent: long quiet periods broken by sudden corrections @cabrera2002 @stepan2009. Insperger, Milton and Stépán showed that adding extra information to the feedback can push this limit further @insperger2013.
 + *Delay as a tool.* Delay is not always the enemy: Pyragas @pyragas1992 showed that feeding back a delayed copy of a signal can be used to _control_ chaos. So knowing where delay stabilises and where it destabilises is useful in both directions.
 + *Learning controllers with latency.* Controllers that adapt while they work (or are trained, as in reinforcement learning) are now common in robotics, and they always run with some latency. Annaswamy and Fradkov @annaswamy2021 review how adaptive control and learning grew together. A small model like ours shows in a simple way how learning speed and delay interact.
 
@@ -52,6 +50,8 @@ where $w_0^2 x(t)$ is gravity (pulling the pendulum away from upright), $gamma v
 
 $ u(t) = -w_1(t) x(t - tau) - w_2(t) v(t - tau) $
 
+#pagebreak()
+
 The weights learn by gradient descent:
 
 $ (dif w_1) / (dif t) = eta x(t)x(t- tau) $
@@ -59,7 +59,6 @@ $ (dif w_2) / (dif t) = eta x(t)v(t- tau) $
 
 so the full state has four variables $S = mat(x; v; w_1; w_2)$. Throughout this project we use $w_0 = 1$ and $gamma = 0.2$ as the selected parameters.
 
-#pagebreak()
 
 = My contribution
 
@@ -81,6 +80,8 @@ $ S_(n+1) = S_n + (k_1 + 2k_2 + 2k_3 + k_4) /6 h $
 
 Since the weights are part of the state vector $S$, RK4 integrates the pendulum and the learning together, with the same accuracy, and we do not need a separate update for the weights. For the analysis we use $h = 0.02$.
 
+#pagebreak()
+
 == Calling the derivative step by step
 
 RK4 only needs a function that, given a time and a state, returns the derivative. With the delay, the derivative also needs to look at the past, so we give it a third argument: the history $H$ of all the states computed so far. For our pendulum:
@@ -95,8 +96,7 @@ RK4 only needs a function that, given a time and a state, returns the derivative
 
 The integrator then calls this function over and over, four times per step, saving every new state in the history before taking the next step.
 
-#pagebreak()
-== The history
+== The History
 
 The history is just two tables that grow by one row every step: the times $t_0, t_1, ..., t_n$ and the states $S_0, S_1, ..., S_n$. At the end of the run the history _is_ the result of the simulation, so nothing has to be copied.
 
